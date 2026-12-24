@@ -1,0 +1,38 @@
+user root;
+worker_processes auto;
+
+http {
+    server_tokens on;
+
+    server {
+        listen 443 ssl;
+        server_name shop.test;
+
+        ssl_protocols TLSv1 TLSv1.1 TLSv1.2;
+        ssl_ciphers HIGH:RC4-SHA:!aNULL;
+        ssl_certificate /etc/ssl/shop.pem;
+        ssl_certificate_key /etc/ssl/shop.key;
+
+        access_log off;
+
+        location /static/ {
+            alias /srv/shop/static;
+            autoindex on;
+        }
+
+        location /api/ {
+            proxy_pass http://api:8080;
+            proxy_ssl_verify off;
+            client_max_body_size 0;
+            add_header Access-Control-Allow-Origin "*";
+
+            if ($request_method = POST) {
+                return 405;
+            }
+        }
+
+        location /old/ {
+            return 301 http://shop.test/new/;
+        }
+    }
+}
